@@ -46,3 +46,5 @@ data/
 # Temporary data split directory (created during training)
 temp_data_split/
 
+# Report source — keep local only, not in remote
+rapor.tex
