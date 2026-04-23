@@ -1,0 +1,27 @@
+Metric,Value
+Confusion Matrix - Predicted With Mask / True With Mask,370
+Confusion Matrix - Predicted Without Mask / True With Mask,3
+Confusion Matrix - Predicted With Mask / True Without Mask,9
+Confusion Matrix - Predicted Without Mask / True Without Mask,374
+---,---
+True Positive (With Mask),370.0
+False Positive (With Mask),9.0
+True Negative (With Mask),374.0
+False Negative (With Mask),3.0
+True Positive (Without Mask),374.0
+False Positive (Without Mask),3.0
+True Negative (Without Mask),370.0
+False Negative (Without Mask),9.0
+Precision (With Mask),0.9762532981530343
+Recall (With Mask),0.9919571045576407
+F1-Score (With Mask),0.9840425531914894
+Support (With Mask),373.0
+Precision (Without Mask),0.9920424403183024
+Recall (Without Mask),0.9765013054830287
+F1-Score (Without Mask),0.9842105263157894
+Support (Without Mask),383.0
+Accuracy,0.9841269841269841
+Macro Avg Precision,0.9841478692356683
+Macro Avg Recall,0.9842292050203347
+Macro Avg F1-Score,0.9841265397536394
+Total Samples,756.0

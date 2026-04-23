@@ -1,0 +1,23 @@
+# Face Mask Detection Project - Required Packages
+# Install with: pip install -r requirements.txt
+
+# Core Machine Learning and Deep Learning Libraries
+tensorflow>=2.13.0
+keras>=2.13.0
+numpy>=1.24.0
+opencv-python>=4.8.0
+Pillow>=10.0.0
+
+# Data Processing and Visualization
+pandas>=2.0.0
+scikit-learn>=1.3.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Utilities
+tqdm>=4.65.0
+
+# Optional: For better face detection (alternative to Haar Cascade)
+# Uncomment the line below if you want to try MTCNN instead
+# mtcnn>=0.1.1
+

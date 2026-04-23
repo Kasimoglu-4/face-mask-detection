@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+
+# # Model files
+# models/*.h5
+# models/*.hdf5
+# models/*.pb
+# models/*.pkl
+
+
+# Optional: ignore other model formats if you add them
+# models/*.pb
+# models/*.pkl
+
+# Training logs
+training_history.csv
+*.log
+
+# Haar Cascade (will be auto-downloaded)
+haarcascade_frontalface_default.xml
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Dataset (not uploaded—too large; obtain separately or from README)
+data/
+
+# Temporary data split directory (created during training)
+temp_data_split/
+

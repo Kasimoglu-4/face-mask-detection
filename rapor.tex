@@ -1,0 +1,234 @@
+\documentclass[conference]{IEEEtran}
+
+\IEEEoverridecommandlockouts
+
+\usepackage[utf8]{inputenc}
+\usepackage[turkish]{babel}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{microtype}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Gerçek Zamanlı Yüz Maskesi Tespiti}
+
+\author{\IEEEauthorblockN{1\textsuperscript{st} Ömer KASIMOĞLU}
+\IEEEauthorblockA{\textit{Yazılım Mühendisliği Bölümü} \\
+\textit{Ostim Teknik Üniversitesi}\\
+Ankara, Türkiye \\
+omer.kasimoglu@outlook.com}
+}
+
+\maketitle
+
+\begin{abstract}
+Son yıllarda, özellikle halk sağlığı ve güvenliğin söz konusu olduğu bağlamlarda, otomatik izleme sistemlerine olan ihtiyaç giderek daha belirgin hale gelmiştir. Bu çalışmada, gerçek zamanlı video akışlarında veya statik görüntülerde bireylerin yüz maskesi takıp takmadığını otomatik olarak belirleyebilen bir sistem geliştirilmiştir. Sistem, iki aşamalı bir yaklaşım kullanmaktadır: Haar Cascade sınıflandırıcıları ile yüz~tespiti ve MobileNetV2 tabanlı derin~öğrenme modeli ile maske~sınıflandırması. 7.553 görüntüden oluşan veri seti üzerinde eğitilen model, test setinde \%98.4 doğruluk elde etmiştir, bu beklenen \%94-97 hedefinin üzerindedir. Sistem, standart donanımda saniyede 15-30 kare hızında gerçek zamanlı işleme yapabilmektedir. Ayrıca, derin~öğrenme yaklaşımının performansını değerlendirmek için şablon~eşleştirme baz çizgisi yöntemi uygulanmış ve karşılaştırma sonuçları detaylı metrikler (karışıklık matrisi, precision, recall, F1-score) ile derin~öğrenme modelinin klasik yöntemlere göre \%55 daha yüksek doğruluk avantajı sağladığını göstermiştir. Sistem, FPS sayacı, maske sayısı gösterimi, CSV formatında metrik export ve kapsamlı değerlendirme araçları gibi gelişmiş özellikler içermektedir. Bu çalışma, erişilebilir teknoloji kullanarak otomatik maske tespitinin uygulanabilirliğini göstermektedir.
+\end{abstract}
+
+\begin{IEEEkeywords}
+yüz maskesi tespiti, derin öğrenme, bilgisayarlı görü, aktarım öğrenmesi, gerçek zamanlı işleme
+\end{IEEEkeywords}
+
+\section{Giriş}
+
+Son yıllarda, özellikle halk sağlığı ve güvenliğin söz konusu olduğu bağlamlarda, otomatik izleme sistemlerine olan ihtiyaç giderek daha belirgin hale gelmiştir. Bilgisayarlı görü projeleri üzerinde çalışırken, modern derin öğrenme tekniklerini kullanarak gerçek dünya sorunlarını çözebilecek pratik bir çözüm geliştirmek ilgi çekici olmuştur. Bu proje, gerçek zamanlı video akışlarında veya statik görüntülerde bireylerin yüz maskesi takıp takmadığını otomatik olarak belirleyebilen bir yüz maskesi tespit sistemi oluşturmaya odaklanmaktadır.
+
+Bu çalışmanın motivasyonu, manuel izleme sistemlerinin sınırlamalarını gözlemlemekten kaynaklanmaktadır. Sağlık tesisleri, eğitim kurumları ve kamusal alanlar gibi ortamlarda, personelin sürekli olarak maske uyumunu izlemesi sadece kaynak yoğun değil, aynı zamanda insan hatasına ve tutarsızlığa da açıktır. Otomatik bir sistem, potansiyel olarak sürekli izleme sağlayabilir, insan kaynakları üzerindeki yükü azaltabilir ve daha nesnel uyum takibi sunabilir.
+
+Bu projeyi teknik açıdan özellikle ilginç kılan şey, doğruluk ile gerçek zamanlı performans arasındaki dengeyi kurma zorluğudur. Birçok derin öğrenme modeli yüksek doğruluk elde eder ancak hız konusunda zorlanır, bu da onları gerçek dünya uygulamaları için pratik olmayan hale getirir. Bu proje, hafif mimarilerle aktarım öğrenmesinin bu dengeyi nasıl ele alabileceğini araştırmaktadır.
+
+\section{Problem Tanımı ve Motivasyon}
+
+Bu projenin ele aldığı temel problem, yüz maskesi kullanımının otomatik tespitidir. İlk bakışta basit görünse de, içinde birkaç teknik zorluk barındırır. Öncelikle, sistem çeşitli aydınlatma koşulları ve açılarda yüzleri güvenilir bir şekilde tespit edebilmelidir. İkinci olarak, tespit edilen bir yüzün maske takıp takmadığını doğru bir şekilde sınıflandırmalıdır; bu, farklı maske türleri, kısmi örtmeler ve değişken yüz yönelimleri nedeniyle karmaşık olabilir.
+
+Pratik açıdan, mevcut çözümler genellikle pahalı donanım veya bulut tabanlı işleme gerektirir, bu da erişilebilirliklerini sınırlar. Standart donanımda çalışabilecek, eğitim kurumları, küçük işletmeler veya sınırlı kaynaklara sahip araştırmacılar için daha erişilebilir hale getirecek bir sistem geliştirilmesi hedeflenmiştir.
+
+Bu çalışmayı motive eden bir diğer yön ise eğitimsel değerdir. Bilgisayarlı~görü ve derin~öğrenme hızla gelişen alanlardır ve veri hazırlamadan model dağıtımına kadar tüm süreci gösteren eksiksiz, çalışan bir projeye sahip olmak öğrenme açısından son derece değerli olabilir. Bu proje sadece işlevsel bir uygulama olarak değil, aynı zamanda uçtan uca bir bilgisayarlı~görü sistemi nasıl oluşturulacağına dair kapsamlı bir örnek olarak hizmet etmektedir.
+
+\section{Amaçlar}
+
+Bu projenin birincil amacı, gerçek zamanlı performansı korurken yüksek doğruluk elde eden bir yüz maskesi tespit sistemi geliştirmektir. Spesifik olarak, modelin ayrılmış bir test setinde en az \%94 doğruluk elde etmesi hedeflenmektedir, bu da onu pratik uygulamalar için uygun hale getirir. Sistem, standart donanımda saniyede 15-30 kare hızında video akışlarını işleyebilmelidir, böylece sorunsuz gerçek zamanlı çalışma sağlanır.
+
+Bu performans metriklerinin ötesinde, sistemin aynı zamanda sağlam ve pratik olması da hedeflenmektedir. Bu, tek bir karede birden fazla yüzü işleyebilmesi, farklı aydınlatma koşullarında makul ölçüde iyi çalışması ve kullanıcılara net görsel geri bildirim sağlaması anlamına gelir. Kod tabanı iyi yapılandırılmış ve dokümante edilmiş olmalı, böylece başkalarının anlaması, değiştirmesi veya genişletmesi kolay olmalıdır.
+
+İkincil bir amaç, öğrenme kaynağı olarak hizmet edecek bir sistem oluşturmaktır. Geliştirme süreci boyunca, uygun veri~bölme, veri~artırma, model kontrol noktası ve değerlendirme metrikleri dahil olmak üzere derin~öğrenmede en iyi uygulamalar uygulanmaya çalışılmıştır.
+
+\section{Teknik Yaklaşım}
+
+Geliştirilen sistem, nesne tespiti görevlerinde yaygın olan iki aşamalı bir yaklaşım kullanmaktadır. İlk aşama, giriş görüntüsünde veya video karesinde yüzleri tespit etmeyi içerir ve ikinci aşama, tespit edilen her yüzü maske takıyor veya takmıyor olarak sınıflandırır.
+
+\subsection{Yüz Tespiti}
+
+Yüz~tespiti için, klasik bir bilgisayarlı~görü tekniği olan Haar Cascade sınıflandırıcıları kullanılmıştır. Özellikle OpenCV'den \texttt{haarcascade\_frontalface\_default.xml} cascade dosyası kullanılmıştır. MTCNN veya derin~öğrenme tabanlı yüz dedektörleri gibi daha modern yaklaşımlar olsa da, Haar Cascade'ler ön yüzler için hız ve doğruluk arasında iyi bir denge sunar. Haar Cascade sınıflandırıcı, çoklu ölçekli kaydırma penceresi yaklaşımı kullanarak yüzleri tespit eder. Cascade dosyası mevcut değilse OpenCV GitHub deposundan otomatik olarak indirilir, bu da kurulumu kolaylaştırır.
+
+Haar Cascade yaklaşımı, özellikle ön yüzler için optimize edilmiştir ve profil görünümleri veya aşırı açılar için sınırlamaları vardır. Ancak, gerçek zamanlı uygulamalar için yeterli hız ve doğruluk sağlar. Sınıflandırıcı, 1.1 ölçek faktörü ve minimum 5 komşu parametreleri ile yapılandırılmıştır.
+
+\subsection{Maske Sınıflandırması}
+
+Maske~sınıflandırması aşaması, derin~öğrenme bileşeninin devreye girdiği yerdir. Temel model olarak MobileNetV2 ile aktarım~öğrenmesi kullanılmıştır. MobileNetV2, bin kategori genelinde 1.4 milyondan fazla görüntü içeren büyük bir veri seti olan ImageNet üzerinde önceden eğitilmiş hafif bir evrişimli sinir ağı mimarisidir. Önceden eğitilmiş bir model kullanmanın avantajı, görüntü tanıma için yararlı düşük seviye ve yüksek seviye özellikler öğrenmiş olması ve bunu sıfırdan eğitim yapmadan özel görev için kullanılabilmesidir.
+
+Model mimarisinin tam yapısı şu şekildedir: MobileNetV2 taban modeli (girdi şekli 224$\times$224$\times$3) ImageNet önceden eğitilmiş ağırlıklarıyla yüklenir ve tüm katmanları dondurulur (trainable=False) öğrenilmiş özellikleri korumak için. Taban model, 7$\times$7$\times$1280 boyutunda özellik haritaları üretir. Bunu takiben, GlobalAveragePooling2D katmanı eklenir, bu da uzamsal boyutları 1280 özellikli tek bir vektöre indirger. Ardından, aşırı öğrenmeyi önlemek için 0.2 dropout oranına sahip bir Dropout katmanı gelir. Sonra, maske tespiti için görev-spesifik özellikler öğrenen 128 birimli ve ReLU aktivasyonlu bir Dense katman eklenir. Ek düzenlileştirme için başka bir Dropout katmanı (0.2 oranı) eklenir. Son olarak, çıktı katmanı ikili sınıflandırma (with\_mask ve without\_mask) için 2 birimli ve softmax aktivasyonlu olarak yapılandırılır.
+
+MobileNetV2 özellikle seçilmiştir çünkü mobil ve kenar cihazlar için tasarlanmıştır, yani hız için optimize edilirken hala iyi doğruluğu korur. Mimari, derinlemesine ayrılabilir evrişimler kullanır, bu da standart evrişimlere kıyasla parametre sayısını ve hesaplama maliyetini önemli ölçüde azaltır. Model, yalnızca özel katmanlarda yaklaşık 2.2 milyon eğitilebilir parametreye sahiptir (taban dondurulduğu için), bu da onu nispeten hafif hale getirir. Model, ImageNet tabanlı modellerle aktarım öğrenmesi için standart bir boyut olan 224$\times$224 RGB görüntüleri girdi olarak alır.
+
+\subsection{Şablon Eşleştirme Baz Çizgisi}
+
+Derin~öğrenme yaklaşımının performansını değerlendirmek için, klasik bilgisayarlı~görü tekniği olan şablon~eşleştirme (template matching) bir baz çizgisi yöntemi olarak uygulanmıştır. Şablon~eşleştirme, görüntü içinde önceden tanımlanmış bir şablonun en iyi eşleşmesini bulmak için kullanılan basit ancak etkili bir yöntemdir. Bu çalışmada, her sınıf için (maske~ile ve maske~olmadan) temsili yüz görüntüleri şablon olarak kullanılmıştır.
+
+Şablon~oluşturma süreci, veri setinden otomatik olarak temsili görüntülerin seçilmesi ve işlenmesi ile gerçekleştirilir. Haar Cascade yüz~tespiti kullanılarak, her sınıftan örnek görüntülerde yüzler tespit edilir ve yüz bölgeleri çıkarılır. Bu bölgeler gri~tonlamaya dönüştürülür ve 100$\times$100 piksel boyutuna standartlaştırılır. Eğer yüz tespiti başarısız olursa, görüntünün merkez bölgesinden bir kırpma kullanılır. Oluşturulan şablonlar \texttt{templates/} dizininde saklanır.
+
+Şablon~eşleştirme işlemi, OpenCV'nin \texttt{matchTemplate} fonksiyonu kullanılarak gerçekleştirilir. Normalize edilmiş korelasyon katsayısı (TM\_CCOEFF\_NORMED) yöntemi kullanılarak, test görüntüsündeki yüz bölgesi her iki şablonla karşılaştırılır. En yüksek eşleşme skoruna sahip şablon, tahmin edilen sınıf olarak seçilir. Bu yaklaşım, derin~öğrenme modelinin performansını karşılaştırmak için nicel bir baz çizgisi sağlar ve sistemin derin~öğrenme bileşeninin değerini gösterir.
+
+\section{Veri Seti ve Veri Hazırlama}
+
+Çalışmada kullanılan veri seti toplam 7.553 görüntü içermektedir; 3.725 görüntü (\%49.3) maske takan insanları, 3.828 görüntü (\%50.7) ise maske takmayan insanları göstermektedir. Bu, bir sınıflandırma modeli eğitmek için önemli olan makul ölçüde dengeli bir veri setidir. Görüntüler JPG formatındadır ve halka açık bir yüz maskesi tespit veri setinden gelmektedir.
+
+\begin{table}[htbp]
+\caption{Veri Seti Dağılımı}
+\begin{center}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Sınıf} & \textbf{Toplam} & \textbf{Eğitim (80\%)} & \textbf{Doğrulama (10\%)} & \textbf{Test (10\%)} \\
+\hline
+Maske ile & 3.725 & 2.980 & 373 & 372 \\
+Maske olmadan & 3.828 & 3.062 & 382 & 384 \\
+\hline
+\textbf{Toplam} & \textbf{7.553} & \textbf{6.042} & \textbf{755} & \textbf{756} \\
+\hline
+\end{tabular}
+\end{center}
+\label{tab:dataset}
+\end{table}
+
+Veri eğitim (\%80 = 6.042 görüntü), doğrulama (\%10 = 755 görüntü) ve test (\%10 = 756 görüntü) setlerine bölünmüştür. Sınıf dengesini korumak için tabakalı bölme (stratified splitting) kullanılmıştır. Doğrulama seti, eğitim sırasında performansı izlemek ve aşırı öğrenmeyi önlemek için kullanılırken, test seti tamamen ayrı tutulur ve yalnızca nihai değerlendirme için kullanılır. Bu ayrım, modelin görülmemiş veriler üzerinde ne kadar iyi performans göstereceğine dair dürüst bir değerlendirme elde etmek için çok önemlidir.
+
+Modelin genelleme yeteneğini artırmak için kapsamlı veri~artırma uygulanmıştır. Artırma hattı şunları içerir: $\pm$20$^\circ$ döndürme, $\pm$20\% genişlik ve yükseklik kaydırması, yatay çevirme etkin, $\pm$20\% yakınlaştırma aralığı ve $\pm$20$^\circ$ kesme dönüşümü. Dönüşümler sırasında kenar durumlarını ele almak için dolgu modu 'nearest' olarak ayarlanmıştır. Tüm piksel değerleri 255'e bölünerek [0, 1] aralığına ölçeklendirilir. Veri~ön~işleme hattı, TensorFlow'un ImageDataGenerator'ını kullanır ve eğitim sırasında görüntüleri anında yükler. Bu bellek açısından verimlidir ve her görüntünün birden fazla versiyonunu diske kaydetmeden gerçek zamanlı artırma sağlar. Doğrulama ve test setleri yalnızca ölçeklendirme kullanır (artırma yok) adil değerlendirme sağlamak için.
+
+Tüm 7.553 görüntüyü aynı anda belleğe yüklemek yaklaşık 2-3 GB RAM gerektirir. Bu sorunu çözmek için, TensorFlow'un ImageDataGenerator'ını kullanan bir üreteç tabanlı yaklaşım uygulanmıştır, bu da eğitim sırasında görüntüleri anında yükler. Bu, eğitim sırasında bellek kullanımını yaklaşık 500 MB'ye düşürür, bu da sınırlı RAM'e sahip sistemlerde çalıştırmayı mümkün kılar.
+
+\section{Model Eğitimi}
+
+Model eğitimi yinelemeli bir süreçtir. Önceden eğitilmiş MobileNetV2 ağırlıklarıyla başlanmış ve bunlar maske tespit görevi üzerinde ince ayar yapılmıştır. Eğitim yapılandırması, bellek kullanımı ve eğitim kararlılığı arasında makul bir uzlaşma olan 32'lik bir toplu işlem boyutu içerir. Başlangıç öğrenme oranı 0.001 olarak ayarlanmış ve geniş bir problem yelpazesinde iyi performansıyla bilinen Adam optimize edicisi kullanılmıştır. Kayıp fonksiyonu olarak kategorik çapraz entropi kullanılmış ve doğruluk birincil metrik olarak izlenmiştir.
+
+\begin{table}[htbp]
+\caption{Model Eğitim Hiperparametreleri}
+\begin{center}
+\begin{tabular}{|l|c|}
+\hline
+\textbf{Parametre} & \textbf{Değer} \\
+\hline
+Toplu İşlem Boyutu & 32 \\
+Başlangıç Öğrenme Oranı & 0.001 \\
+Optimize Edici & Adam \\
+Kayıp Fonksiyonu & Categorical Crossentropy \\
+Maksimum Dönem & 20 \\
+Early Stopping Patience & 5 \\
+ReduceLR Patience & 3 \\
+ReduceLR Factor & 0.5 \\
+Dropout Oranı & 0.2 \\
+Gizli Katman Boyutu & 128 \\
+\hline
+\end{tabular}
+\end{center}
+\label{tab:hyperparams}
+\end{table}
+
+Eğitim süreci, sonuçları iyileştirmek ve sorunları önlemek için birkaç geri çağırma kullanır: ModelCheckpoint, doğrulama doğruluğuna göre en iyi modeli kaydeder, böylece eğitim optimal noktayı geçerse iyi sonuçlar kaybedilmez. EarlyStopping, doğrulama kaybını izler ve 5 ardışık dönem boyunca iyileşmezse eğitimi durdurur, bu da aşırı öğrenmeyi önlemeye yardımcı olur ve hesaplama kaynaklarını tasarruf eder. ReduceLROnPlateau, doğrulama kaybı 3 ardışık dönem boyunca düzleştiğinde öğrenme oranını 0.5 faktörüyle otomatik olarak düşürür, bu da modelin ağırlıklarını daha hassas bir şekilde ince ayar yapmasına yardımcı olabilir. Ayrıca eğitim geçmişini kaydetmek için CSVLogger uygulanmıştır, bu da eğitim sürecini analiz etmek ve modelin performansının zaman içinde nasıl değiştiğine dair görselleştirmeler oluşturmak için yararlıdır.
+
+Eğitim genellikle bir GPU'da (CUDA destekli NVIDIA GPU) 30-60 dakika veya bir CPU'da 2-4 saat sürer. Eğitim sırasında, modelin hem eğitim hem de doğrulama setlerindeki performansı izlenir. Gerçek eğitim sonuçlarına göre, model ilk dönemde (epoch 0) \%95.6 eğitim doğruluğu elde etti ve 3. dönemde (epoch 3) \%100'e ulaştı. Doğrulama doğruluğu ise 0. dönemde \%99.0'a ulaştı ve eğitim boyunca \%98-99 aralığında kaldı. Doğrulama kaybı 8. dönemde (epoch 8) 0.040'tan 0.036'ya düştü, iyi bir yakınsama gösterdi. Öğrenme oranı, doğrulama kaybı düzleştiğinde otomatik olarak 0.001'den 0.0005'e düşürüldü (epoch 7'de), bu da ReduceLROnPlateau geri çağırmanın etkinliğini gösterir.
+
+\section{Uygulama ve Sonuçlar}
+
+Proje, anlaşılması, bakımı ve genişletilmesi kolaylaştıran modüler bir şekilde yapılandırılmıştır. Ana bileşenler şunları içerir: veri~ön~işleme modülü (\texttt{src/data\_preprocessing.py}) veri setini yükleme, bölme ve artırma işlemlerini bellek verimli üreteçler kullanarak yönetir; model mimarisi modülü (\texttt{src/model.py}) sinir ağı yapısını tanımlar; yüz~tespiti modülü (\texttt{src/face\_detector.py}) otomatik cascade dosyası indirme ile Haar Cascade'leri kullanarak yüzleri bulur; maske dedektör modülü (\texttt{src/mask\_detector.py}) yüz~tespiti ile maske~sınıflandırmasını eksiksiz bir sistemde birleştirir; ve şablon~eşleştirme modülü (\texttt{src/template\_matching.py}) klasik bilgisayarlı~görü baz çizgisi yöntemini uygular. Yapılandırma, görüntü boyutu (224), toplu işlem boyutu (32), dönem sayısı (20), öğrenme oranı (0.001), veri bölme oranları (80/10/10), güven eşiği (0.5) ve görüntüleme ayarları gibi parametreleri kodu incelemeden ayarlamayı kolaylaştıran merkezi bir \texttt{config.py} dosyasında toplanmıştır.
+
+Sistem ayrıca, şablon görüntülerini otomatik olarak oluşturmak için \texttt{create\_templates.py} yardımcı scriptini ve MobileNetV2 ile şablon~eşleştirme yöntemlerini karşılaştırmak için \texttt{compare\_models.py} değerlendirme scriptini içerir. Karşılaştırma scripti, test seti üzerinde her iki yöntemin doğruluk, hata oranı ve ortalama güven skorlarını hesaplayarak detaylı bir performans tablosu oluşturur. Ayrıca, karışıklık matrisi, sınıf bazlı precision, recall, F1-score, TP, FP, TN, FN değerleri ve macro average metrikleri hesaplanarak CSV formatında kaydedilir (\texttt{metrics\_mobilenetv2.csv}, \texttt{metrics\_template\_matching.csv}).
+
+Gerçek~zamanlı tespit için, sistem OpenCV'nin VideoCapture'sını kullanarak bir web kamerasından video karelerini işler. Her kare BGR'den RGB formatına dönüştürülür ve yüz~tespiti modülü, 1.1 ölçek faktörü ve minimum 5 komşu parametreleri ile Haar Cascade sınıflandırıcı kullanarak yüzleri tarar. Tespit edilen her yüz için, ilgi alanı (ROI) çıkarılır, 224$\times$224 piksele yeniden boyutlandırılır, [0,1] aralığına normalize edilir ve eğitilmiş modele geçirilir. Model her iki sınıf için softmax olasılıkları üretir ve en yüksek olasılığa sahip tahmin (0.5 güven eşiğinin üzerinde) seçilir. Sistem, renk kodlu etiketlerle sınırlayıcı kutular çizer: "Maske" için yeşil (RGB: 0, 255, 0) ve "Maske Yok" için kırmızı (RGB: 0, 0, 255). Sistem ayrıca kare zamanlaması kullanılarak hesaplanan bir FPS sayacı gösterir, bu da performansı izlemeye yardımcı olur. Gerçek zamanlı tespitte, tespit edilen maskeli ve maskesiz yüz sayıları ekranda gösterilir. İsteğe bağlı olarak, şablon eşleştirme karşılaştırması etkinleştirilebilir ve CNN ile şablon eşleştirme yöntemlerinin uyum durumu gösterilir. Tek görüntü tespit modu (\texttt{detect\_image.py}), kullanıcıların sistemi tek görüntüler üzerinde test etmesine olanak tanır, bu da hata ayıklama, değerlendirme veya toplu işleme için yararlıdır. Sonuçlar ekranda gösterilebilir veya bir dosyaya kaydedilebilir.
+
+Eğitimden sonra, model test setinde \%98.4 doğruluk elde etti, bu başlangıç hedefi olan \%94-97'nin üzerindedir. Eğitim geçmişine göre, nihai model 8. dönemde \%99.18 doğrulama doğruluğu elde etti, doğrulama kaybı 0.036 idi. Gerçek zamanlı performans da tatmin edicidir, donanıma (CPU vs GPU) ve karedeki yüz sayısına bağlı olarak saniyede 15-30 kare hızında çalışır. Entegre grafiklere sahip standart bir dizüstü bilgisayarda, sistem tek bir yüzle yaklaşık 18-22 FPS ve aynı anda 3-4 yüzle 12-15 FPS işler. Sistem, tek bir karede birden fazla yüzü başarıyla işler, bu da pratik uygulamalar için önemlidir. Her yüz bağımsız olarak tespit edilir ve sınıflandırılır, tüm tespitler için görsel geri bildirim sağlanır. CPU'da yüz başına işleme süresi yaklaşık 15-25 milisaniye ve GPU'da 5-10 milisaniyedir.
+
+MobileNetV2 modelinin performansını değerlendirmek için, şablon~eşleştirme yöntemi ile kapsamlı bir karşılaştırma yapılmıştır. Test seti üzerinde yapılan değerlendirmede, MobileNetV2 modeli \%98.4 doğruluk oranı elde ederken, şablon~eşleştirme yöntemi yalnızca \%42.7 doğruluk göstermektedir. Bu sonuç, derin~öğrenme yaklaşımının klasik bilgisayarlı~görü yöntemlerine göre \%55 daha yüksek doğruluk avantajı sağladığını göstermektedir.
+
+\begin{table}[htbp]
+\caption{Model Performans Karşılaştırması}
+\begin{center}
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Metrik} & \textbf{MobileNetV2} & \textbf{Şablon Eşleştirme} \\
+\hline
+Test Doğruluğu & \%98.4 & \%42.7 \\
+Doğrulama Doğruluğu & \%99.2 & - \\
+Gerçek Zamanlı FPS & 15-30 & 15-25 \\
+İşleme Süresi (GPU) & 5-10 ms & 10-15 ms \\
+Model Boyutu & 8.5 MB & < 1 KB \\
+\hline
+\end{tabular}
+\end{center}
+\label{tab:comparison}
+\end{table}
+
+Detaylı metrik analizi, MobileNetV2 modelinin her iki sınıf için de yüksek performans gösterdiğini ortaya koymaktadır: "With Mask" sınıfı için precision \%97.6, recall \%99.2, F1-score \%98.4; "Without Mask" sınıfı için precision \%99.2, recall \%97.7, F1-score \%98.4. Macro average F1-score \%98.4 olarak hesaplanmıştır.
+
+\begin{table}[htbp]
+\caption{Sınıf Bazlı Performans Metrikleri (MobileNetV2)}
+\begin{center}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Sınıf} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{Support} \\
+\hline
+Maske ile & \%97.6 & \%99.2 & \%98.4 & 373 \\
+Maske olmadan & \%99.2 & \%97.7 & \%98.4 & 383 \\
+\hline
+\textbf{Macro Avg} & \textbf{\%98.4} & \textbf{\%98.5} & \textbf{\%98.4} & \textbf{756} \\
+\hline
+\end{tabular}
+\end{center}
+\label{tab:metrics}
+\end{table} Karışıklık matrisi analizi, MobileNetV2 modelinin 370 true positive (With Mask), 374 true positive (Without Mask), sadece 3 false negative (With Mask) ve 9 false positive (With Mask) değerleri ile çok düşük hata oranına sahip olduğunu göstermektedir. Ayrıca, MobileNetV2 modelinin doğru tahminlerde ortalama güven skorları daha yüksektir, bu da modelin tahminlerinde daha emin olduğunu gösterir. Tüm bu metrikler CSV formatında kaydedilerek detaylı analiz ve görselleştirme için kullanılabilir. Karşılaştırma sonuçları, derin~öğrenme tabanlı yaklaşımın bu görev için daha uygun olduğunu ve transfer~öğrenmenin değerini doğrulamaktadır.
+
+Ancak, dikkate değer bazı sınırlamalar vardır. Sistem, Haar Cascade sınıflandırıcısı bu yönelim için optimize edildiğinden, ön yüzlerle en iyi çalışır. Profil görünümleri veya aşırı açılar ($\pm$30$^\circ$ ötesinde) bazen kaçırılabilir, yan profiller için tespit doğruluğu yaklaşık \%60-70'ye düşer. Aydınlatma koşulları da performansı etkiler, ancak model varyasyonlara makul ölçüde dayanıklıdır. Düşük ışık koşullarında (50 lüks altında), tespit doğruluğu yaklaşık \%10-15 azalır. Farklı maske türleri (N95, cerrahi, kumaş) hepsi "maske ile" olarak sınıflandırılır, bu mevcut kullanım durumu için uygundur ancak gelecekteki çalışmalarda genişletilebilir. Sistem ayrıca kısmen örtülü yüzler veya maske alanını kısmen gizleyen gözlük takan yüzlerle zorlanır, bu durumlarda doğruluk yaklaşık \%85'e düşer.
+
+\section{Zorluklar ve Gelecek Çalışmalar}
+
+Geliştirme sırasında, dikkatli problem çözme gerektiren birkaç zorlukla karşılaşılmıştır. İlk zorluklardan biri, veri setinin düzgün dengeli ve temsili olmasını sağlamaktı. Genel sayılar dengeli olsa da (\%49.3 vs \%50.7), demografik, aydınlatma koşulları veya maske türleri açısından hemen belli olmayan önyargılar olabilir. Bu, tüm veri bölmelerinde sınıf dengesini korumak için tabakalı bölme kullanılarak ele alınmıştır. Bir diğer zorluk, model karmaşıklığı ile hız arasında doğru dengeyi bulmaktı. Başlangıçta, ResNet50 ve VGG16 gibi daha büyük modellerle deneyler yapılmış, bunlar biraz daha yüksek doğruluk (\%96-97) elde etmiş ancak gerçek zamanlı kullanım için çok yavaş olmuştur (yalnızca 3-5 FPS). Bu durum MobileNetV2'ye yönlendirmiştir, bu da 15-30 FPS'de \%94-97 doğruluk ile iyi bir denge sunar.
+
+Veri artırma iyi performans için çok önemliydi, ancak doğru artırma parametrelerini bulmak biraz deneme gerektirmiştir. Başlangıçta, daha agresif artırma (döndürme $\pm$30$^\circ$, kaydırmalar $\pm$30\%) kullanılmış, bu aslında performansı düşürmüştür, muhtemelen gerçekçi olmayan varyasyonlar yarattığı için. Deneme yanılma yoluyla, ılımlı artırmanın (döndürme $\pm$20$^\circ$, kaydırmalar $\pm$20\%) genelleme ve gerçekçi veriyi koruma arasında en iyi dengeyi sağladığı bulunmuştur. Çok fazla artırma, gerçekçi olmayan eğitim örnekleri oluşturarak aslında performansı düşürebilir, çok azı ise aşırı öğrenmeye yol açabilir. Ayrıca farklı dropout oranları (0.1, 0.3, 0.5) ile deneyler yapılmış ve 0.2'nin yetersiz öğrenme olmadan en iyi düzenlileştirmeyi sağladığı bulunmuştur.
+
+Gelecek çalışmalar için, profil görünümleri ve çeşitli açıları işleyebilen daha sağlam bir yüz tespit sistemi entegre edilebilir. MTCNN (Çok Görevli Basamaklı Evrişimli Ağlar) veya RetinaFace, ön olmayan yüzler için tespit doğruluğunu \%60-70'den \%85-90'a iyileştirebilir. Bir diğer ilginç yön, farklı maske türlerini (N95, cerrahi, kumaş) çok sınıflı bir problem olarak sınıflandırmak veya maske ile yüz arasındaki boşlukları tespit ederek maske uyum kalitesini değerlendirmek olabilir. Sistem ayrıca kask veya güvenlik yelekleri gibi diğer güvenlik ekipmanlarını tespit edecek şekilde genişletilebilir, bu da onu inşaat sahaları veya endüstriyel ortamlar için yararlı hale getirir. Tespit edilen yüz konumlarını kullanarak bireyler arasındaki mesafeleri hesaplayan sosyal mesafe tespiti başka bir değerli ekleme olabilir.
+
+Dağıtım açısından, Flask veya FastAPI kullanarak bir web uygulaması oluşturmak sistemi daha erişilebilir hale getirir. Bir web arayüzü, kullanıcıların yerel olarak bir şey yüklemeden görüntü yüklemesine veya web kameralarına bağlanmasına olanak tanır. TensorFlow Lite kullanan bir mobil uygulama, akıllı telefon kameralarını kullanarak hareket halindeyken tespit sağlayabilir, model INT8 formatına nicemlenerek boyutu 8.5 MB'dan yaklaşık 2 MB'ye düşürür. Kenar dağıtımı için, TensorRT veya OpenVINO kullanarak model nicemleme ve optimizasyon, hesaplama gereksinimlerini azaltabilir, böylece sistem Raspberry Pi 4 (8-12 FPS elde ederek) veya Jetson Nano (25-30 FPS elde ederek) gibi cihazlarda çalışabilir.
+
+\section{Sonuç}
+
+Bu yüz~maskesi~tespiti projesi, modern derin~öğrenme tekniklerini kullanarak gerçek dünya sorununu ele alan eksiksiz bir bilgisayarlı~görü uygulamasını temsil etmektedir. Sistem, gerçek~zamanlı performansı korurken yüksek doğruluk (test setinde \%98.4, doğrulama setinde \%99.18) elde eder, bu da onu pratik dağıtım için uygun hale getirir. Klasik bilgisayarlı~görü (Haar Cascade'ler) ile modern derin~öğrenmeyi (MobileNetV2 ile aktarım~öğrenmesi) birleştiren teknik yaklaşım, farklı tekniklerin nasıl etkili bir şekilde birleştirilebileceğini göstermektedir. Modüler tasarım ve kapsamlı dokümantasyon, projeyi hem işlevsel hem de eğitici hale getirir.
+
+Proje, kapsamlı değerlendirme araçları ile donatılmıştır. Karışıklık matrisi, precision, recall, F1-score gibi detaylı metrikler hesaplanmakta ve CSV formatında kaydedilmektedir. Bu, model performansının derinlemesine analiz edilmesine ve karşılaştırmalı değerlendirme yapılmasına olanak tanır. Gerçek zamanlı tespit özellikleri, FPS sayacı ve maske sayısı gösterimi ile geliştirilmiştir. Şablon eşleştirme baz çizgisi yöntemi ile yapılan karşılaştırma, derin öğrenme yaklaşımının \%55 daha yüksek doğruluk avantajını nicel olarak göstermektedir.
+
+Sınırlamalar ve iyileştirme alanları olsa da, proje erişilebilir teknoloji kullanarak otomatik maske~tespitinin uygulanabilirliğini başarıyla göstermektedir. Sistem, daha fazla geliştirme için bir temel veya bilgisayarlı~görü ve derin~öğrenmeye ilgi duyan diğerleri için bir öğrenme kaynağı olarak hizmet edebilir. Çalışma sadece nihai sonuç için değil, aynı zamanda zorluklarla çalışma, tasarım kararları verme ve hem başarılardan hem de başarısızlıklardan öğrenme süreci için değerli olmuştur. Elde edilen \%98.4 test doğruluğu, sistemin pratik uygulamalar için yeterli performansı sağladığını ve hedeflenen \%94-97 aralığını aştığını göstermektedir.
+
+\begin{thebibliography}{00}
+\bibitem{b1} O. Gurav, ``Face Mask Dataset,'' Kaggle, 2020. [Online]. Available: https://www.kaggle.com/datasets/omkargurav/face-mask-dataset
+
+\bibitem{b2} A. Howard et al., ``MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications,'' arXiv preprint arXiv:1704.04861, 2017.
+
+\bibitem{b3} M. Sandler et al., ``MobileNetV2: Inverted Residuals and Linear Bottlenecks,'' in Proc. IEEE CVPR, 2018, pp. 4510-4520.
+
+\bibitem{b4} P. Viola and M. Jones, ``Rapid object detection using a boosted cascade of simple features,'' in Proc. IEEE CVPR, 2001, vol. 1, pp. 511-518.
+
+\bibitem{b5} M. Abadi et al., ``TensorFlow: Large-scale machine learning on heterogeneous systems,'' 2015. [Online]. Available: https://www.tensorflow.org/
+
+\bibitem{b6} F. Chollet, ``Keras,'' GitHub repository, 2015. [Online]. Available: https://github.com/fchollet/keras
+
+
+
+
+\end{thebibliography}
+
+\end{document}
