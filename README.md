@@ -127,7 +127,7 @@ computerVision_project/
 ├── compare_models.py              # Compare MobileNetV2 vs template matching
 ├── training_history.csv           # Training history logs (saved to results/)
 ├── haarcascade_frontalface_default.xml  # Haar Cascade file (auto-downloaded)
-└── README.md                      # This file
+└── README.md                      
 ```
 
 ## 🔧 Installation
@@ -135,9 +135,7 @@ computerVision_project/
 ### 1. Clone or Download the Repository
 
 ```bash
-# If using git
-git clone <repository-url>
-cd computerVision_project
+git clone https://github.com/Kasimoglu-4/face-mask-detection.git
 ```
 
 ### 2. Install Dependencies
